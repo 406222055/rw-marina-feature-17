@@ -170,6 +170,35 @@
       </main>
     </div>
 
+    <div id="berthDetailModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-overlay" data-close-modal></div>
+      <div class="modal-content">
+        <header class="modal-header">
+          <div>
+            <h2 id="modalBerthName">泊位详情</h2>
+            <p id="modalBerthZone" class="muted"></p>
+          </div>
+          <button class="icon-button" data-close-modal title="关闭">×</button>
+        </header>
+        <div class="modal-body">
+          <section class="detail-section">
+            <div class="section-title">
+              <h3>基础参数</h3>
+            </div>
+            <div id="berthParams" class="berth-params"></div>
+          </section>
+          <section class="detail-section">
+            <div class="section-title">
+              <h3>历史靠泊记录</h3>
+              <span id="historyHint"></span>
+            </div>
+            <div id="historyList" class="history-list"></div>
+            <div id="historyPagination" class="pagination"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
     <script src="./app.js"></script>
   </body>
 </html>

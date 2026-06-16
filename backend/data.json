@@ -30,7 +30,7 @@
       "depth": 10,
       "power": "380V 高负载",
       "water": true,
-      "status": "maintenance",
+      "status": "available",
       "remark": "岸电柜检修中"
     },
     {
@@ -80,11 +80,11 @@
       "title": "岸电柜跳闸",
       "level": "urgent",
       "reporter": "码头巡检员",
-      "status": "processing",
+      "status": "done",
       "description": "B-201 岸电柜连续跳闸，需要电工排查。",
       "handler": "维修一组",
       "createdAt": "2026-06-15T14:20:00.000Z",
-      "updatedAt": "2026-06-16T01:10:00.000Z"
+      "updatedAt": "2026-06-16T12:26:48.883Z"
     }
   ]
 }

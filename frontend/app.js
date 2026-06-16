@@ -60,7 +60,7 @@ function renderBerths(items) {
   $("#berthGrid").innerHTML = items
     .map(
       (item) => `
-        <article class="berth-card">
+        <article class="berth-card" data-berth-id="${item.id}">
           <header>
             <h3>${item.name}</h3>
             ${tag(item.status)}
@@ -143,6 +143,167 @@ async function loadData() {
   renderMaintenance(maintenance);
 }
 
+let currentBerthId = null;
+let currentPage = 1;
+const PAGE_SIZE = 20;
+
+function openBerthDetail(berthId) {
+  currentBerthId = berthId;
+  currentPage = 1;
+  $("#berthDetailModal").classList.remove("hidden");
+  loadBerthHistory(berthId, currentPage);
+}
+
+function closeBerthDetail() {
+  $("#berthDetailModal").classList.add("hidden");
+  currentBerthId = null;
+  currentPage = 1;
+}
+
+function renderBerthParams(berth) {
+  $("#modalBerthName").textContent = berth.name;
+  $("#modalBerthZone").textContent = berth.zone;
+  $("#berthParams").innerHTML = `
+    <div class="param-item">
+      <span class="param-label">泊位编号</span>
+      <span class="param-value">${berth.id}</span>
+    </div>
+    <div class="param-item">
+      <span class="param-label">状态</span>
+      <span class="param-value">${stateLabel[berth.status] || berth.status}</span>
+    </div>
+    <div class="param-item">
+      <span class="param-label">限长</span>
+      <span class="param-value">${berth.lengthLimit} m</span>
+    </div>
+    <div class="param-item">
+      <span class="param-label">水深</span>
+      <span class="param-value">${berth.depth} m</span>
+    </div>
+    <div class="param-item">
+      <span class="param-label">岸电</span>
+      <span class="param-value">${berth.power}</span>
+    </div>
+    <div class="param-item">
+      <span class="param-label">供水</span>
+      <span class="param-value">${berth.water ? "可用" : "不可用"}</span>
+    </div>
+    ${berth.remark ? `
+      <div class="param-item" style="grid-column: 1 / -1;">
+        <span class="param-label">备注</span>
+        <span class="param-value">${berth.remark}</span>
+      </div>
+    ` : ""}
+  `;
+}
+
+function renderHistoryRecords(records, isFirstPage) {
+  if (!records || records.length === 0) {
+    $("#historyList").innerHTML = '<p class="empty">暂无历史靠泊记录</p>';
+    return;
+  }
+  $("#historyList").innerHTML = records
+    .map((item, index) => {
+      const isLatest = isFirstPage && index === 0;
+      return `
+        <article class="history-record ${isLatest ? "latest" : ""}">
+          <header>
+            <div class="vessel-info">
+              <span class="vessel-name">${item.vesselName}${isLatest ? '<span class="latest-badge">最近靠泊</span>' : ""}</span>
+              <span class="vessel-type">${item.vesselType}</span>
+            </div>
+          </header>
+          <p class="date-range">靠泊时间：${item.startDate} 至 ${item.endDate}</p>
+          <p class="service-needs">服务需求：${item.serviceNeeds || "无"}</p>
+        </article>
+      `;
+    })
+    .join("");
+}
+
+function renderPagination(total, page) {
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  $("#historyHint").textContent = `共 ${total} 条记录`;
+
+  if (totalPages <= 1) {
+    $("#historyPagination").innerHTML = "";
+    return;
+  }
+
+  const pages = [];
+  const maxVisible = 5;
+  let startPage = Math.max(1, page - Math.floor(maxVisible / 2));
+  let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+  if (endPage - startPage + 1 < maxVisible) {
+    startPage = Math.max(1, endPage - maxVisible + 1);
+  }
+
+  let html = "";
+  html += `<button data-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>上一页</button>`;
+
+  if (startPage > 1) {
+    html += `<button data-page="1">1</button>`;
+    if (startPage > 2) html += `<span class="page-info">...</span>`;
+  }
+
+  for (let p = startPage; p <= endPage; p++) {
+    html += `<button data-page="${p}" class="${p === page ? "active" : ""}">${p}</button>`;
+  }
+
+  if (endPage < totalPages) {
+    if (endPage < totalPages - 1) html += `<span class="page-info">...</span>`;
+    html += `<button data-page="${totalPages}">${totalPages}</button>`;
+  }
+
+  html += `<button data-page="${page + 1}" ${page >= totalPages ? "disabled" : ""}>下一页</button>`;
+  html += `<span class="page-info">第 ${page} / ${totalPages} 页</span>`;
+
+  $("#historyPagination").innerHTML = html;
+}
+
+async function loadBerthHistory(berthId, page) {
+  try {
+    const data = await request(`/berths/${encodeURIComponent(berthId)}/history?page=${page}&pageSize=${PAGE_SIZE}`);
+    renderBerthParams(data.berth);
+    renderHistoryRecords(data.records, page === 1);
+    renderPagination(data.total, data.page);
+  } catch (error) {
+    showToast(error.message);
+    closeBerthDetail();
+  }
+}
+
+function handleBerthCardClick(event) {
+  const card = event.target.closest(".berth-card");
+  if (!card) return;
+  const berthId = card.dataset.berthId;
+  if (berthId) {
+    openBerthDetail(berthId);
+  }
+}
+
+function handleModalClose(event) {
+  if (event.target.dataset.closeModal !== undefined) {
+    closeBerthDetail();
+  }
+}
+
+function handlePaginationClick(event) {
+  const pageBtn = event.target.closest("button[data-page]");
+  if (!pageBtn || pageBtn.disabled) return;
+  const page = parseInt(pageBtn.dataset.page, 10);
+  if (!isNaN(page) && currentBerthId) {
+    currentPage = page;
+    loadBerthHistory(currentBerthId, page);
+  }
+}
+
+function handleEscapeKey(event) {
+  if (event.key === "Escape" && !$("#berthDetailModal").classList.contains("hidden")) {
+    closeBerthDetail();
+  }
+}
+
 function formDataToObject(form) {
   return Object.fromEntries(new FormData(form).entries());
 }
@@ -223,6 +384,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#reservationList").addEventListener("click", handleListAction);
   $("#maintenanceList").addEventListener("click", handleListAction);
   $("#refreshBtn").addEventListener("click", () => loadData().then(() => showToast("数据已刷新")));
+  $("#berthGrid").addEventListener("click", handleBerthCardClick);
+  $("#berthDetailModal").addEventListener("click", handleModalClose);
+  $("#historyPagination").addEventListener("click", handlePaginationClick);
+  document.addEventListener("keydown", handleEscapeKey);
   setDefaultDates();
 
   try {

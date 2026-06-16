@@ -227,6 +227,38 @@ function getRoutes(req, res, pathname) {
     return true;
   }
 
+  const berthHistoryMatch = pathname.match(/^\/api\/berths\/([^/]+)\/history$/);
+  if (berthHistoryMatch) {
+    const berthId = decodeURIComponent(berthHistoryMatch[1]);
+    const berth = data.berths.find((item) => item.id === berthId);
+    if (!berth) {
+      sendJson(res, 404, { message: "泊位不存在" });
+      return true;
+    }
+    const url = new URL(req.url, `http://${req.headers.host}`);
+    const page = parseInt(url.searchParams.get("page") || "1", 10);
+    const pageSize = parseInt(url.searchParams.get("pageSize") || "20", 10);
+    const approvedReservations = data.reservations.filter(
+      (item) => item.berthId === berthId && item.status === "approved"
+    );
+    const sorted = approvedReservations.sort((a, b) => {
+      const dateCompare = new Date(b.startDate).getTime() - new Date(a.startDate).getTime();
+      if (dateCompare !== 0) return dateCompare;
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+    const total = sorted.length;
+    const start = (page - 1) * pageSize;
+    const paged = sorted.slice(start, start + pageSize);
+    sendJson(res, 200, {
+      berth,
+      total,
+      page,
+      pageSize,
+      records: paged
+    });
+    return true;
+  }
+
   if (pathname === "/api/reservations") {
     const reservations = data.reservations
       .map((item) => ({
