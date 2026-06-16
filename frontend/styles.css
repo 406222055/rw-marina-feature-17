@@ -673,6 +673,49 @@ textarea:focus {
   margin: 0 8px;
 }
 
+.loading {
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.loading.hidden,
+.error-tip.hidden {
+  display: none;
+}
+
+.error-tip {
+  padding: 12px 14px;
+  background: #fae9e8;
+  color: var(--red);
+  border: 1px solid #f5ccc9;
+  border-radius: 8px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.error-tip .retry-btn {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--red);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--red);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.error-tip .retry-btn:hover {
+  background: var(--red);
+  color: #ffffff;
+}
+
 .berth-card {
   cursor: pointer;
   transition: box-shadow 0.2s ease, transform 0.2s ease;

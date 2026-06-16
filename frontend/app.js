@@ -150,6 +150,22 @@ const PAGE_SIZE = 20;
 function openBerthDetail(berthId) {
   currentBerthId = berthId;
   currentPage = 1;
+
+  const localBerth = berths.find((item) => item.id === berthId);
+  if (localBerth) {
+    renderBerthParams(localBerth);
+  } else {
+    $("#modalBerthName").textContent = "泊位详情";
+    $("#modalBerthZone").textContent = "";
+    $("#berthParams").innerHTML = "";
+  }
+
+  $("#historyLoading").classList.remove("hidden");
+  $("#historyError").classList.add("hidden");
+  $("#historyList").innerHTML = "";
+  $("#historyPagination").innerHTML = "";
+  $("#historyHint").textContent = "";
+
   $("#berthDetailModal").classList.remove("hidden");
   loadBerthHistory(berthId, currentPage);
 }
@@ -221,6 +237,27 @@ function renderHistoryRecords(records, isFirstPage) {
     .join("");
 }
 
+function showHistoryError(message) {
+  $("#historyLoading").classList.add("hidden");
+  $("#historyList").innerHTML = "";
+  $("#historyPagination").innerHTML = "";
+  $("#historyHint").textContent = "";
+  const errorEl = $("#historyError");
+  errorEl.innerHTML = `
+    <span>加载历史记录失败：${message || "网络异常"}</span>
+    <button class="retry-btn" id="historyRetryBtn">重试</button>
+  `;
+  errorEl.classList.remove("hidden");
+  const retryBtn = document.getElementById("historyRetryBtn");
+  if (retryBtn) {
+    retryBtn.addEventListener("click", () => {
+      if (currentBerthId) {
+        loadBerthHistory(currentBerthId, currentPage);
+      }
+    });
+  }
+}
+
 function renderPagination(total, page) {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   $("#historyHint").textContent = `共 ${total} 条记录`;
@@ -262,14 +299,22 @@ function renderPagination(total, page) {
 }
 
 async function loadBerthHistory(berthId, page) {
+  $("#historyLoading").classList.remove("hidden");
+  $("#historyError").classList.add("hidden");
+  $("#historyList").innerHTML = "";
+  $("#historyPagination").innerHTML = "";
+
   try {
     const data = await request(`/berths/${encodeURIComponent(berthId)}/history?page=${page}&pageSize=${PAGE_SIZE}`);
-    renderBerthParams(data.berth);
+
+    if (data.berth) {
+      renderBerthParams(data.berth);
+    }
+    $("#historyLoading").classList.add("hidden");
     renderHistoryRecords(data.records, page === 1);
     renderPagination(data.total, data.page);
   } catch (error) {
-    showToast(error.message);
-    closeBerthDetail();
+    showHistoryError(error.message);
   }
 }
 
